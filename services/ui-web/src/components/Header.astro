@@ -1,12 +1,13 @@
 ---
-// The site's header: the logo home, the three pages, and GitHub. Home has no menu link; the logo
-// is the way back.
+// The site's header: the logo home, the four pages, and GitHub. Home has no menu link; the logo
+// is the way back. On a phone the four pages sit behind a menu button; without JavaScript they stay
+// in the header.
 import { entries, site } from "../content/site";
 import { copy, GITHUB } from "../lib/copy";
 import Logo from "./Logo.astro";
 
 interface Props {
-  current?: "learn" | "examples" | "playground";
+  current?: "learn" | "examples" | "playground" | "download";
 }
 const { current } = Astro.props;
 const start = entries(await site());
@@ -14,6 +15,7 @@ const links = [
   { id: "learn", href: start.learn, label: copy.nav.learn },
   { id: "examples", href: start.examples, label: copy.nav.examples },
   { id: "playground", href: "/playground", label: copy.nav.playground },
+  { id: "download", href: "/download", label: copy.nav.download },
 ] as const;
 ---
 
@@ -22,7 +24,7 @@ const links = [
     <Logo size={28} />
     <span>lugha</span>
   </a>
-  <nav aria-label="Main">
+  <nav id="main-menu" aria-label="Main">
     {
       links.map((l) => (
         <a href={l.href} aria-current={current === l.id ? "page" : undefined}>
@@ -41,10 +43,38 @@ const links = [
     </svg>
     <span class="label">{copy.nav.github}</span>
   </a>
+  <button type="button" class="menu" aria-label={copy.nav.menu} aria-expanded="false" aria-controls="main-menu">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+      <path d="M4 7 H20" /><path d="M4 12 H20" /><path d="M4 17 H20" />
+    </svg>
+  </button>
 </header>
+<script is:inline>
+  // Runs as soon as the header is parsed, so a phone never shows the links before they fold away.
+  (() => {
+    const header = document.currentScript.previousElementSibling;
+    const button = header.querySelector(".menu");
+    header.classList.add("js");
+    const set = (open) => {
+      header.classList.toggle("open", open);
+      button.setAttribute("aria-expanded", String(open));
+    };
+    button.addEventListener("click", () => set(!header.classList.contains("open")));
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && header.classList.contains("open")) {
+        set(false);
+        button.focus();
+      }
+    });
+    document.addEventListener("click", (e) => {
+      if (!header.contains(e.target)) set(false);
+    });
+  })();
+</script>
 
 <style>
   .header {
+    position: relative;
     flex-shrink: 0;
     height: 64px;
     padding: 0 var(--gutter);
@@ -89,6 +119,18 @@ const links = [
   .grow {
     flex: 1;
   }
+  .menu {
+    display: none;
+    align-items: center;
+    justify-content: center;
+    width: var(--target);
+    height: var(--target);
+    margin-left: -6px;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius-pill);
+    background: transparent;
+    color: var(--sand-2);
+  }
   .github {
     display: flex;
     align-items: center;
@@ -117,6 +159,34 @@ const links = [
     }
     nav {
       gap: 14px;
+    }
+    .js .menu {
+      display: flex;
+    }
+    .js nav {
+      display: none;
+      position: absolute;
+      top: 100%;
+      left: 0;
+      right: 0;
+      z-index: 10;
+      flex-direction: column;
+      gap: 0;
+      padding: 8px var(--gutter) 12px;
+      background: var(--bar);
+      border-bottom: 1px solid var(--line);
+    }
+    .js.open nav {
+      display: flex;
+    }
+    .js nav a {
+      min-height: var(--target);
+      border-bottom: 0;
+      margin-bottom: 0;
+    }
+    .js nav a[aria-current="page"] {
+      box-shadow: inset 3px 0 0 var(--sun);
+      padding-left: 12px;
     }
   }
 </style>

@@ -1,0 +1,33 @@
+# The lughac release the Download page offers. Written by services/ui-web/scripts/release.sh.
+version = "0.18.24"
+date = "2026-11-29"
+
+[[archive]]
+system = "macos-aarch64"
+file = "lughac-0.18.24-aarch64-apple-darwin.tar.gz"
+size = 25967235
+sha256 = "53e6973092cbcdb47c066c5e454b4d3c0ed5b549e9e16521f420b611c3a7a08a"
+
+[[archive]]
+system = "windows-aarch64"
+file = "lughac-0.18.24-aarch64-pc-windows-msvc.zip"
+size = 138391525
+sha256 = "58fd2287e6de5d8986478d2fe4b70ef051341f3c5697938d0f002169a63eba3e"
+
+[[archive]]
+system = "linux-aarch64"
+file = "lughac-0.18.24-aarch64-unknown-linux-gnu.tar.gz"
+size = 29081057
+sha256 = "5aec7ca1448b39c051e7c0e91602c26d33e2464e137bd2d0053f946a9dfb07a4"
+
+[[archive]]
+system = "windows-x86_64"
+file = "lughac-0.18.24-x86_64-pc-windows-msvc.zip"
+size = 143969075
+sha256 = "8fede61aaeed08d3ecc0a216c7d85738082809814f651979c3d7e01e4a4ea232"
+
+[[archive]]
+system = "linux-x86_64"
+file = "lughac-0.18.24-x86_64-unknown-linux-gnu.tar.gz"
+size = 29774943
+sha256 = "0f2dfe50adb594c58a7d874108119a703cfe0dd3789a2df006ad7f4215ddc298"
