@@ -1,22 +1,26 @@
 // Loads everything the pages need from content/ and lughac, once per build.
 // Any problem fails the build, listing every one.
 import { existsSync, readFileSync } from "node:fs";
-import { resolve } from "node:path";
+import { join, resolve } from "node:path";
 import { parseExplanations, type Explanation } from "./explanations";
 import { highlighter } from "./highlight";
 import { loadContent, type Content } from "./load";
+import { parseRelease, type Release } from "./release";
 
 /** Holds the content, lughac's version and explanations, and a highlighter. */
 export interface Site extends Content {
   /** The sandbox image's `lughac --version`: "lughac 0.1.0". */
   version: string;
   explanations: Record<string, Explanation>;
+  /** The lughac release the Download page offers. */
+  release: Release;
   /** Highlights Lugha for a page (Home's card). */
   highlight: (source: string, marks?: number[]) => string;
 }
 
 const CONTENT_DIR = resolve(process.env.CONTENT_DIR ?? "../../content");
 const EXPLANATIONS = resolve("generated/explanations.txt");
+const RELEASE = join(CONTENT_DIR, "download/release.toml");
 
 let loaded: Promise<Site> | null = null;
 
@@ -27,14 +31,22 @@ async function load(): Promise<Site> {
     throw new Error(`${EXPLANATIONS} is missing: run scripts/explanations.sh (needs the sandbox image).`);
   }
   const explanations = parseExplanations(readFileSync(EXPLANATIONS, "utf8"), highlight);
-  const problems = [...(content.ok ? [] : content.error), ...(explanations.ok ? [] : explanations.error)];
-  if (!content.ok || !explanations.ok) {
+  const release = existsSync(RELEASE)
+    ? parseRelease(readFileSync(RELEASE, "utf8"))
+    : { ok: false as const, error: ["release.toml: missing: run scripts/release.sh with a release tag"] };
+  const problems = [
+    ...(content.ok ? [] : content.error),
+    ...(explanations.ok ? [] : explanations.error),
+    ...(release.ok ? [] : release.error.map((p) => `download/release.toml: ${p.replace(/^release\.toml: /, "")}`)),
+  ];
+  if (!content.ok || !explanations.ok || !release.ok) {
     throw new Error(`content/ has problems:\n${problems.map((p) => `  ${p}`).join("\n")}`);
   }
   return {
     ...content.value,
     version: explanations.value.version,
     explanations: explanations.value.explanations,
+    release: release.value,
     highlight: (source, marks = []) => highlight(source, marks),
   };
 }

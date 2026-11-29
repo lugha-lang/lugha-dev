@@ -5,7 +5,7 @@ import { expect, test } from "@playwright/test";
 
 test.use({ viewport: { width: 390, height: 664 }, isMobile: true, hasTouch: true });
 
-const PAGES = ["/", "/learn/value-semantics/copies/mutable-copies/", "/learn/value-semantics/ref/ref-boxes/", "/examples/word-frequency/", "/playground"];
+const PAGES = ["/", "/learn/value-semantics/copies/mutable-copies/", "/learn/value-semantics/ref/ref-boxes/", "/examples/word-frequency/", "/playground", "/download"];
 
 for (const path of PAGES) {
   test(`${path} fits a phone's width`, async ({ page }) => {
@@ -35,7 +35,23 @@ test("the header's GitHub link keeps its name on a phone", async ({ page }) => {
 
 test("Learn and Examples link straight to their first page", async ({ page }) => {
   await page.goto("/");
+  await page.getByRole("button", { name: "Menu" }).click();
   const nav = page.getByRole("navigation", { name: "Main" });
   await expect(nav.getByRole("link", { name: "Learn" })).toHaveAttribute("href", /^\/learn\/.+/);
   await expect(nav.getByRole("link", { name: "Examples" })).toHaveAttribute("href", /^\/examples\/.+/);
+});
+
+test("on a phone the pages are behind the menu, which opens and closes", async ({ page }) => {
+  await page.goto("/");
+  const menu = page.getByRole("button", { name: "Menu" });
+  const download = page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Download" });
+  await expect(download).toBeHidden();
+  await menu.click();
+  await expect(menu).toHaveAttribute("aria-expanded", "true");
+  await page.keyboard.press("Escape");
+  await expect(download).toBeHidden();
+  await expect(menu).toBeFocused();
+  await menu.click();
+  await download.click();
+  await expect(page).toHaveURL(/\/download\/?$/);
 });

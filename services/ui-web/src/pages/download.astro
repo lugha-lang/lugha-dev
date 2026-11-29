@@ -1,0 +1,66 @@
+---
+// The Download page: the release's version and day, then `Download` with everything per system.
+import Download from "../components/download/Download.svelte";
+import { formatDate, releaseUrl, sumsUrl, viewsOf } from "../content/release";
+import { entries, site } from "../content/site";
+import Site from "../layouts/Site.astro";
+import { copy } from "../lib/copy";
+
+const s = await site();
+const r = s.release;
+const t = copy.downloadPage;
+---
+
+<Site title={t.title} current="download">
+  <main>
+    <header>
+      <h1>{t.heading}</h1>
+      <p>
+        <span class="version">{r.version}</span>
+        <span>{formatDate(r.date)}</span>
+        <a href={releaseUrl(r)}>{t.releaseNotes}</a>
+      </p>
+    </header>
+    <Download client:load views={viewsOf(r)} sums={sumsUrl(r)} />
+    <div>
+      <a class="pill" href={entries(s).learn}>{copy.home.start}</a>
+    </div>
+  </main>
+</Site>
+
+<style>
+  main {
+    width: 100%;
+    max-width: 1040px;
+    box-sizing: border-box;
+    margin: 0 auto;
+    padding: 56px var(--gutter) 96px;
+    display: flex;
+    flex-direction: column;
+    gap: 40px;
+  }
+  header {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  h1 {
+    margin: 0;
+    font-size: clamp(40px, 4.4vw, 60px);
+    font-weight: 800;
+    letter-spacing: -2px;
+    line-height: 1;
+  }
+  p {
+    margin: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 18px;
+    font-size: 16px;
+    color: var(--dust);
+  }
+  .version {
+    font-family: var(--font-code);
+    color: var(--sand-2);
+  }
+</style>

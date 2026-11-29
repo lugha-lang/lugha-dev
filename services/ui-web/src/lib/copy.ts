@@ -4,7 +4,7 @@
 /** Gives every sentence the interface shows. */
 export const copy = {
   headline: "For code you can trust.",
-  nav: { learn: "Learn", examples: "Examples", playground: "Playground", github: "GitHub", home: "Lugha home" },
+  nav: { learn: "Learn", examples: "Examples", playground: "Playground", download: "Download", github: "GitHub", home: "Lugha home", menu: "Menu" },
   home: { start: "Start learning", examples: "Examples", playground: "Playground", card: "fib.la" },
   footer: (version: string) => [version, "Lugha v18", "Free software, GPL-3.0"],
 
@@ -46,6 +46,43 @@ export const copy = {
   tooBigToShare: "This project is too big to share as a link; use Download instead.",
   editOnGitHub: "Edit this lesson on GitHub",
   seeAlso: (title: string) => `See it in a real program: ${title}`,
+
+  // The Download page. Text given as parts alternates plain text and code, like the help lines above.
+  downloadPage: {
+    title: "Download · Lugha",
+    heading: "Download lughac",
+    releaseNotes: "Release notes",
+    systemGroup: "System",
+    systems: {
+      "linux-x86_64": "Linux x86-64",
+      "linux-aarch64": "Linux ARM64",
+      "macos-aarch64": "Mac",
+      "windows-x86_64": "Windows x64",
+      "windows-aarch64": "Windows ARM64",
+    },
+    runsOn: {
+      "linux-x86_64": "glibc 2.35+",
+      "linux-aarch64": "glibc 2.35+",
+      "macos-aarch64": "Apple Silicon, macOS 14.4+",
+      "windows-x86_64": "Windows 10+",
+      "windows-aarch64": "Windows 11",
+    },
+    downloadFor: (system: string) => `Download for ${system}`,
+    sha256: "SHA256",
+    copy: "Copy",
+    copyThis: (command: string) => `Copy ${command}`,
+    install: "Install",
+    unzip: ["Unzip it and add the folder to ", "PATH", "."],
+    needed: "Also needed",
+    linuxNeeds: ["", "build-essential", ", and ", "libssl-dev", " for ", "std.tls", " and ", "std.crypto", "."],
+    macNeeds: ["Xcode's command-line tools, and for TLS:"],
+    unsigned: "Not signed yet",
+    macUnsigned: ["If macOS won't open it:"],
+    windowsUnsigned: ["If Smart App Control is on, lughac won't run at all."],
+    all: "All downloads",
+    columns: { system: "System", file: "File", size: "Size", sha256: "SHA256" },
+    verify: "Verify",
+  },
 
   // The output panel: the API's sentences and the site's own.
   stoppedTime: "Your program was stopped after 5 seconds.",
