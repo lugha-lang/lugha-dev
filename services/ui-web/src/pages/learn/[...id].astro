@@ -6,7 +6,7 @@ import type { CourseChapter, StepData } from "../../components/learn/course";
 import type { Chapter, Lesson, Step } from "../../content/load";
 import { site } from "../../content/site";
 import Site from "../../layouts/Site.astro";
-import { CONTENT_ON_GITHUB } from "../../lib/copy";
+import { CONTENT_ON_GITHUB, copy } from "../../lib/copy";
 
 export const getStaticPaths: GetStaticPaths = async () => {
   const s = await site();
@@ -42,7 +42,7 @@ const data: StepData = {
 };
 ---
 
-<Site title={`${step.title} · ${lesson.title} · Lugha`} current="learn" fill>
+<Site title={`${step.title} · ${lesson.title} · Lugha`} description={copy.meta.learn} current="learn" fill>
   <main class="learn">
     <LearnStep client:load {course} step={data} chapterTitle={chapter.title} lessonTitle={lesson.title} playgroundOpening={s.playground.source} />
   </main>

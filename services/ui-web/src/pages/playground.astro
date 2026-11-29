@@ -3,11 +3,12 @@
 import Playground from "../components/playground/Playground.svelte";
 import { site } from "../content/site";
 import Site from "../layouts/Site.astro";
+import { copy } from "../lib/copy";
 
 const s = await site();
 ---
 
-<Site title="Playground · Lugha" current="playground" fill>
+<Site title="Playground · Lugha" description={copy.meta.playground} current="playground" fill>
   <main class="playground">
     <Playground client:load opening={s.playground.source} />
   </main>

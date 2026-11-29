@@ -10,7 +10,7 @@ const s = await site();
 const start = entries(s);
 ---
 
-<Site title="Lugha">
+<Site title="Lugha" description={copy.meta.home}>
   <main class="hero" aria-labelledby="headline">
     <div class="words">
       <h1 id="headline">{copy.headline}</h1>
