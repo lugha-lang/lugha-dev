@@ -7,13 +7,17 @@ import "@fontsource-variable/jetbrains-mono";
 import "../styles/tokens.css";
 import "../styles/base.css";
 import Header from "../components/Header.astro";
+import { metaTags } from "../lib/meta";
 
 interface Props {
   title: string;
+  /** One sentence for link previews and search results. */
+  description: string;
   current?: "learn" | "examples" | "playground" | "download";
   fill?: boolean;
 }
-const { title, current, fill = false } = Astro.props;
+const { title, description, current, fill = false } = Astro.props;
+const meta = metaTags({ title, description, path: Astro.url.pathname, site: Astro.site });
 ---
 
 <!doctype html>
@@ -23,6 +27,7 @@ const { title, current, fill = false } = Astro.props;
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <link rel="icon" href="/icon.svg" type="image/svg+xml" />
     <title>{title}</title>
+    {meta.map((m) => (m.attr === "name" ? <meta name={m.key} content={m.content} /> : <meta property={m.key} content={m.content} />))}
   </head>
   <body class:list={{ fill }}>
     <Header current={current} />

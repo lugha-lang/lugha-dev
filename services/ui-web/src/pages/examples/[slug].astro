@@ -19,7 +19,7 @@ for (const x of s.examples) {
 }
 ---
 
-<Site title={`${e.title} · Lugha`} current="examples">
+<Site title={`${e.title} · Lugha`} description={e.intro} current="examples">
   <div class="page">
     <aside aria-label="Examples">
       <ExampleList client:load {groups} current={e.slug} />

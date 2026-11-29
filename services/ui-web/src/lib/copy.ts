@@ -6,6 +6,15 @@ export const copy = {
   headline: "For code you can trust.",
   nav: { learn: "Learn", examples: "Examples", playground: "Playground", download: "Download", github: "GitHub", home: "Lugha home", menu: "Menu" },
   home: { start: "Start learning", examples: "Examples", playground: "Playground", card: "fib.la" },
+  // What link previews and search results show for each page; example pages use their own intro.
+  meta: {
+    siteName: "Lugha",
+    imageAlt: "The Lugha baobab on a sunset disc, with the words For code you can trust.",
+    home: "Lugha is a programming language for code you can trust. This site teaches it and lets you run Lugha programs without installing anything.",
+    learn: "A course in Lugha, split into short steps you can edit and run as you read.",
+    playground: "Write Lugha code and run it without installing the compiler.",
+    download: "Download lughac, the Lugha compiler, for your system, with checksums and install commands.",
+  },
   footer: (version: string) => [version, "Lugha v18", "Free software, GPL-3.0"],
 
   run: "Run",
