@@ -41,6 +41,17 @@ The model is `../lugha`'s CI (read 2026-12-02, `.github/workflows/ci.yml`, `rele
 ## ANSWERS
 Approved by the owner on 2026-12-02 with every recommended answer above.
 
+## NOTES FROM BUILDING
+- gVisor runs on GitHub's `ubuntu-24.04` runner: `runsc` release-20261130.0 from gVisor's apt repository, then `runsc install` (run 46912275858).
+- A whole run takes about 9 minutes, not the 15 to 25 guessed: check 40 s, images 2.5 min, then the three verify jobs at once (content 2.5 min, hostile 1.5 min, the stack with smoke and 38 browser tests 5.5 min) (run 46913374159). So everything stays on every push (question 3).
+- verify is three jobs side by side (content, hostile, the stack), each its own gVisor runner, set up by `.github/actions/sandbox-host`.
+- The Dockerfile's `ARG`s are the only `lughac` pins CI reads: it builds with their defaults and reads them for the `lughac` it tests with. `pin-lughac` rewrites only the Dockerfile and `docker-compose.yml`.
+- `deploy.yml` waits up to 45 minutes while the commit's CI run is still going, then requires a green one.
+- `deploy/smoke` is Python 3 with nothing outside its standard library (the droplet and the runner both have it), so the program's text is sent as JSON without a shell.
+- `update.sh` takes `LUGHA_ROOT` and `LUGHA_LAST_GOOD` for testing; SSH's forced command can't set either.
+- `CLAUDE.md` and `DECISIONS.md` are gitignored: their changes (the push rule, COMMANDS, API-10) are on this machine only.
+- The image clean-up (question 5) isn't built yet: GHCR's quota for the organisation is still to check.
+
 ## REQUIREMENTS
 
 ### Must Do
@@ -91,17 +102,17 @@ verify   runsc, stack @ sha:                  update.sh on the droplet:
 None. No visitor-facing copy changes.
 
 ## TESTS
-- [ ] Spike: `runsc` installs on `ubuntu-24.04` and `docker run --runtime=runsc hello-world` prints its greeting
-- [ ] `deploy/smoke` passes against the local stack, and fails with one line when `expected.txt` is changed on a scratch copy, and when the API is stopped
+- [x] Spike: `runsc` installs on `ubuntu-24.04` and `docker run --runtime=runsc hello-world` prints its greeting
+- [x] `deploy/smoke` passes against the local stack, and fails with one line when `expected.txt` is changed on a scratch copy, and when the API is stopped
 - [ ] `update.sh`: a sha that isn't 40 hex digits, or isn't on main, is refused (as today); a failing smoke test puts back `last-good` and exits 1; with no `last-good`, exits 1. Checked by hand on the droplet with the owner, since it can't run elsewhere
-- [ ] A pushed branch runs `check`, `images` and `verify`, and all three are green on this branch
-- [ ] A deliberately wrong `expected.txt` on a scratch branch turns `verify` red (then the branch is deleted)
+- [x] A pushed branch runs `check`, `images` and `verify`, and all three are green on this branch
+- [x] A deliberately wrong `expected.txt` on a scratch branch turns `verify` red (then the branch is deleted)
 - [ ] `deploy.yml` refuses a sha with no green run (by hand, `workflow_dispatch` on a commit made only for that, never deployed)
-- [ ] `pin-lughac` no longer touches `lugha-sandbox:` names; the content and hostile tests still find the image by `SANDBOX_IMAGE`
+- [x] `pin-lughac` no longer touches `lugha-sandbox:` names; the content and hostile tests still find the image by `SANDBOX_IMAGE`
 
 ## ACCEPTANCE
-- [ ] This branch's own CI run is green: check, images, and verify with content, hostile, smoke and e2e
-- [ ] `chore-lughac-latest`'s compiler move passes the content check under v0.18.25 in that run
+- [x] This branch's own CI run is green: check, images, and verify with content, hostile, smoke and e2e
+- [x] `chore-lughac-latest`'s compiler move passes the content check under v0.18.25 in that run
 - [ ] After the owner merges and pushes `main`, `deploy.yml` deploys that sha without building, and the smoke test passes on the droplet
 - [ ] The full suite passes, including every lesson step and example run through `lughac` (now in CI)
 - [ ] For the owner, by eye: the Actions tab shows a branch run with its three jobs; lugha-lang.org runs the home page's program after the deploy; `ssh lugha 'cat /var/lib/lugha/last-good'` prints the deployed sha
