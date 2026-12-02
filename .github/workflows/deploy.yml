@@ -2,10 +2,9 @@
 #
 # 1. check: the site's unit tests and types (the content checks and the
 #    hostile suite need gVisor and run before merging, on a developer's machine).
-# 2. images: the sandbox, the API and the site, pushed to GHCR. lughac's slow
-#    builds (two: LUGHAC_REF for visitors' code, API_LUGHAC_REF for the API and
-#    its runner) are cached in the registry, so each runs again only
-#    when its ref or services/api/Dockerfile changes.
+# 2. images: the sandbox, the API and the site, pushed to GHCR. Each lughac
+#    (LUGHAC_REF for visitors' code, API_LUGHAC_REF for the API and its runner)
+#    is downloaded from its release and checked against its SHA256.
 # 3. deploy: runs deploy/update.sh on the droplet over SSH, with a key that can
 #    run nothing else.
 #
@@ -27,8 +26,10 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  LUGHAC_REF: v0.18.2
-  API_LUGHAC_REF: v0.18.2
+  LUGHAC_REF: v0.18.25
+  LUGHAC_SHA256: a95e16ab4c4986b734129f07587590bcd42a8251f2144a147b6dbc462686a4cc
+  API_LUGHAC_REF: v0.18.25
+  API_LUGHAC_SHA256: a95e16ab4c4986b734129f07587590bcd42a8251f2144a147b6dbc462686a4cc
   REGISTRY: ghcr.io/lugha-lang/
 
 jobs:
@@ -70,14 +71,16 @@ jobs:
           target: sandbox
           build-args: |
             LUGHAC_REF=${{ env.LUGHAC_REF }}
+            LUGHAC_SHA256=${{ env.LUGHAC_SHA256 }}
             API_LUGHAC_REF=${{ env.API_LUGHAC_REF }}
+            API_LUGHAC_SHA256=${{ env.API_LUGHAC_SHA256 }}
           tags: ${{ env.REGISTRY }}lugha-sandbox:${{ env.LUGHAC_REF }}
           push: true
           labels: org.opencontainers.image.source=https://github.com/${{ github.repository }}
           cache-from: type=registry,ref=${{ env.REGISTRY }}lugha-cache:sandbox
           cache-to: type=registry,ref=${{ env.REGISTRY }}lugha-cache:sandbox,mode=max
 
-      # Shares the lughac stages with the sandbox, so each is built once.
+      # Shares the lughac stages with the sandbox, so each is downloaded once.
       - name: api
         uses: docker/build-push-action@v6
         with:
@@ -85,7 +88,9 @@ jobs:
           target: api
           build-args: |
             LUGHAC_REF=${{ env.LUGHAC_REF }}
+            LUGHAC_SHA256=${{ env.LUGHAC_SHA256 }}
             API_LUGHAC_REF=${{ env.API_LUGHAC_REF }}
+            API_LUGHAC_SHA256=${{ env.API_LUGHAC_SHA256 }}
           tags: |
             ${{ env.REGISTRY }}lugha-api:${{ github.sha }}
             ${{ env.REGISTRY }}lugha-api:main

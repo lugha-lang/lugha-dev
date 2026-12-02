@@ -6,41 +6,42 @@
 #   target api: the API server, with the Docker command line it starts
 #     sandboxes with.
 #
-# Two lughacs, each built once: LUGHAC_REF is the one visitors'
-# code meets, and the sandbox image's tag follows it; API_LUGHAC_REF is the
-# one the API and the runner are written for and built with. docker compose
-# builds them (docker compose --profile sandbox build).
+# Two lughacs, each downloaded once from its GitHub release (the Linux x86-64
+# archive) and checked against a SHA256 pinned here, so a changed file fails
+# the build: LUGHAC_REF is the one visitors' code meets, and the sandbox image's
+# tag follows it; API_LUGHAC_REF is the one the API and the runner are written
+# for and built with. services/api/scripts/pin-lughac moves both to a release.
+# docker compose builds them (docker compose --profile sandbox build).
 
 ARG UBUNTU=ubuntu:26.04
 
-# ---- what building lughac needs ------------------------------------------
-FROM ${UBUNTU} AS toolchain
+# ---- what fetching a release needs ---------------------------------------
+FROM ${UBUNTU} AS fetch
 RUN apt-get update \
- && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
-      ca-certificates curl git build-essential llvm-21-dev libssl-dev pkg-config \
+ && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends ca-certificates curl \
  && rm -rf /var/lib/apt/lists/*
-# rustup reads the toolchain each repository pins (rust-toolchain.toml).
-ENV RUSTUP_HOME=/opt/rustup CARGO_HOME=/opt/cargo PATH=/opt/cargo/bin:$PATH
-RUN curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal --default-toolchain none
+COPY scripts/fetch-lughac /usr/local/bin/fetch-lughac
 
-# ---- the lughac visitors' code is compiled with, at a pinned tag ---------
-FROM toolchain AS lughac
-ARG LUGHAC_REPO=https://github.com/lugha-lang/lugha.git
-ARG LUGHAC_REF=v0.18.2
-RUN git clone --depth 1 --branch "${LUGHAC_REF}" "${LUGHAC_REPO}" /src/lugha
-WORKDIR /src/lugha
-RUN cargo build --release --locked && cp target/release/lughac /usr/local/bin/lughac
+# ---- the lughac visitors' code is compiled with, at a pinned release -----
+FROM fetch AS lughac
+ARG LUGHAC_REF=v0.18.25
+ARG LUGHAC_SHA256=a95e16ab4c4986b734129f07587590bcd42a8251f2144a147b6dbc462686a4cc
+RUN sh /usr/local/bin/fetch-lughac "${LUGHAC_REF}" "${LUGHAC_SHA256}"
 
 # ---- the lughac the API and the runner are built with --------------------
-FROM toolchain AS api-lughac
-ARG LUGHAC_REPO=https://github.com/lugha-lang/lugha.git
-ARG API_LUGHAC_REF=v0.18.2
-RUN git clone --depth 1 --branch "${API_LUGHAC_REF}" "${LUGHAC_REPO}" /src/lugha
-WORKDIR /src/lugha
-RUN cargo build --release --locked && cp target/release/lughac /usr/local/bin/lughac
+FROM fetch AS api-lughac
+ARG API_LUGHAC_REF=v0.18.25
+ARG API_LUGHAC_SHA256=a95e16ab4c4986b734129f07587590bcd42a8251f2144a147b6dbc462686a4cc
+RUN sh /usr/local/bin/fetch-lughac "${API_LUGHAC_REF}" "${API_LUGHAC_SHA256}"
 
 # ---- the API's own programs, built with the API's lughac -----------------
-FROM api-lughac AS programs
+# lughac needs libLLVM 21, and links with cc against OpenSSL, zlib and zstd.
+FROM ${UBUNTU} AS programs
+RUN apt-get update \
+ && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+      libllvm21 gcc libc6-dev libssl-dev zlib1g-dev libzstd-dev \
+ && rm -rf /var/lib/apt/lists/*
+COPY --from=api-lughac /usr/local/bin/lughac /usr/local/bin/lughac
 WORKDIR /src/api
 COPY lugha.toml ./
 COPY src ./src
