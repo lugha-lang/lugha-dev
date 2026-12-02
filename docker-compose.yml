@@ -73,10 +73,10 @@ services:
       context: ./services/api
       target: api
       args:
-        LUGHAC_REF: ${LUGHAC_REF:-v0.18.25}
-        LUGHAC_SHA256: ${LUGHAC_SHA256:-a95e16ab4c4986b734129f07587590bcd42a8251f2144a147b6dbc462686a4cc}
-        API_LUGHAC_REF: ${API_LUGHAC_REF:-v0.18.25}
-        API_LUGHAC_SHA256: ${API_LUGHAC_SHA256:-a95e16ab4c4986b734129f07587590bcd42a8251f2144a147b6dbc462686a4cc}
+        LUGHAC_REF: ${LUGHAC_REF:-v0.18.31}
+        LUGHAC_SHA256: ${LUGHAC_SHA256:-d5791b87c145575e1d9e37c6c8355508af98fc4e66f3b6ee5dd40d8bd923a495}
+        API_LUGHAC_REF: ${API_LUGHAC_REF:-v0.18.31}
+        API_LUGHAC_SHA256: ${API_LUGHAC_SHA256:-d5791b87c145575e1d9e37c6c8355508af98fc4e66f3b6ee5dd40d8bd923a495}
     image: ${REGISTRY:-}lugha-api:${IMAGE_TAG:-local}
     restart: unless-stopped
     # Reachable only by Caddy on the compose network: no published port.
@@ -122,10 +122,10 @@ services:
       context: ./services/api
       target: sandbox
       args:
-        LUGHAC_REF: ${LUGHAC_REF:-v0.18.25}
-        LUGHAC_SHA256: ${LUGHAC_SHA256:-a95e16ab4c4986b734129f07587590bcd42a8251f2144a147b6dbc462686a4cc}
-        API_LUGHAC_REF: ${API_LUGHAC_REF:-v0.18.25}
-        API_LUGHAC_SHA256: ${API_LUGHAC_SHA256:-a95e16ab4c4986b734129f07587590bcd42a8251f2144a147b6dbc462686a4cc}
+        LUGHAC_REF: ${LUGHAC_REF:-v0.18.31}
+        LUGHAC_SHA256: ${LUGHAC_SHA256:-d5791b87c145575e1d9e37c6c8355508af98fc4e66f3b6ee5dd40d8bd923a495}
+        API_LUGHAC_REF: ${API_LUGHAC_REF:-v0.18.31}
+        API_LUGHAC_SHA256: ${API_LUGHAC_SHA256:-d5791b87c145575e1d9e37c6c8355508af98fc4e66f3b6ee5dd40d8bd923a495}
     image: ${REGISTRY:-}lugha-sandbox:${IMAGE_TAG:-local}
     scale: 0
 

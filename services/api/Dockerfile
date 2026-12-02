@@ -24,14 +24,14 @@ COPY scripts/fetch-lughac /usr/local/bin/fetch-lughac
 
 # ---- the lughac visitors' code is compiled with, at a pinned release -----
 FROM fetch AS lughac
-ARG LUGHAC_REF=v0.18.25
-ARG LUGHAC_SHA256=a95e16ab4c4986b734129f07587590bcd42a8251f2144a147b6dbc462686a4cc
+ARG LUGHAC_REF=v0.18.31
+ARG LUGHAC_SHA256=d5791b87c145575e1d9e37c6c8355508af98fc4e66f3b6ee5dd40d8bd923a495
 RUN sh /usr/local/bin/fetch-lughac "${LUGHAC_REF}" "${LUGHAC_SHA256}"
 
 # ---- the lughac the API and the runner are built with --------------------
 FROM fetch AS api-lughac
-ARG API_LUGHAC_REF=v0.18.25
-ARG API_LUGHAC_SHA256=a95e16ab4c4986b734129f07587590bcd42a8251f2144a147b6dbc462686a4cc
+ARG API_LUGHAC_REF=v0.18.31
+ARG API_LUGHAC_SHA256=d5791b87c145575e1d9e37c6c8355508af98fc4e66f3b6ee5dd40d8bd923a495
 RUN sh /usr/local/bin/fetch-lughac "${API_LUGHAC_REF}" "${API_LUGHAC_SHA256}"
 
 # ---- the API's own programs, built with the API's lughac -----------------

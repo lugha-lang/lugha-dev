@@ -1,33 +1,33 @@
 # The lughac release the Download page offers. Written by services/ui-web/scripts/release.sh.
-version = "0.18.25"
-date = "2026-11-29"
+version = "0.18.31"
+date = "2026-12-02"
 
 [[archive]]
 system = "macos-aarch64"
-file = "lughac-0.18.25-aarch64-apple-darwin.tar.gz"
-size = 25967709
-sha256 = "633c74808526100e014a01bc88451766bcc855969b4ac59963e8b1156357f3e5"
+file = "lughac-0.18.31-aarch64-apple-darwin.tar.gz"
+size = 27613401
+sha256 = "e6a6ee9119ca69c5ddba0923671734b117ea4f05463abd10f1b6f22218b58e15"
 
 [[archive]]
 system = "windows-aarch64"
-file = "lughac-0.18.25-aarch64-pc-windows-msvc.zip"
-size = 138390974
-sha256 = "50f9570237eb37f1dba39b4e932c498c037918a0eb84fbce532a036a928a3258"
+file = "lughac-0.18.31-aarch64-pc-windows-msvc.zip"
+size = 140125390
+sha256 = "0a7edb89bd85638a661af41d39719bd5c5d499eea0a4ad8281104fb94a588acc"
 
 [[archive]]
 system = "linux-aarch64"
-file = "lughac-0.18.25-aarch64-unknown-linux-gnu.tar.gz"
-size = 29079382
-sha256 = "fe365c7b960fdd25ae21abe9e83b111eed96c5de9b6d6d844342f2fb217b0cff"
+file = "lughac-0.18.31-aarch64-unknown-linux-gnu.tar.gz"
+size = 30701387
+sha256 = "04586ff55fc43f6d3fcf5c814130b9762899eab3f0ac71c5c0d80b0bade3b3a9"
 
 [[archive]]
 system = "windows-x86_64"
-file = "lughac-0.18.25-x86_64-pc-windows-msvc.zip"
-size = 143965982
-sha256 = "ed42766bf7433f5a524f7404bdb6ef698e3d65339fd8a58efe6f804914281072"
+file = "lughac-0.18.31-x86_64-pc-windows-msvc.zip"
+size = 145866358
+sha256 = "c73829220c5ae867fb06a9459eb4b37713f0a02ceb0ef16cb219c86d041e1468"
 
 [[archive]]
 system = "linux-x86_64"
-file = "lughac-0.18.25-x86_64-unknown-linux-gnu.tar.gz"
-size = 29769187
-sha256 = "a95e16ab4c4986b734129f07587590bcd42a8251f2144a147b6dbc462686a4cc"
+file = "lughac-0.18.31-x86_64-unknown-linux-gnu.tar.gz"
+size = 31576917
+sha256 = "d5791b87c145575e1d9e37c6c8355508af98fc4e66f3b6ee5dd40d8bd923a495"
