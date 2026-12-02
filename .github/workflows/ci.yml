@@ -1,0 +1,34 @@
+# CI: on every push to a branch but main, whether gVisor's runsc runs on
+# GitHub's Ubuntu runner. The full checks are added once it does.
+name: CI
+
+on:
+  push:
+    branches: ["**", "!main"]
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  gvisor:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Install runsc and register it with Docker
+        run: |
+          curl -fsSL https://gvisor.dev/archive.key | sudo gpg --batch --yes --dearmor -o /usr/share/keyrings/gvisor-archive-keyring.gpg
+          echo "deb [arch=$(dpkg --print-architecture) signed-by=/usr/share/keyrings/gvisor-archive-keyring.gpg] https://storage.googleapis.com/gvisor/releases release main" \
+            | sudo tee /etc/apt/sources.list.d/gvisor.list >/dev/null
+          sudo apt-get update -q
+          sudo apt-get install -yq runsc
+          sudo runsc install
+          sudo systemctl restart docker
+          runsc --version
+          docker info --format '{{json .Runtimes}}' | grep -q runsc
+
+      - name: A container on runsc
+        run: docker run --rm --runtime=runsc hello-world

@@ -38,6 +38,9 @@ The model is `../lugha`'s CI (read 2026-12-02, `.github/workflows/ci.yml`, `rele
 6. **gVisor's version.** The droplet has whatever `runsc` was current when `deploy/droplet.sh` ran; the runner installs the newest each time.
    *Recommended:* both print `runsc --version` in their logs, and the versions aren't pinned for now. Pinning is worth it only if a difference ever shows up.
 
+## ANSWERS
+Approved by the owner on 2026-12-02 with every recommended answer above.
+
 ## REQUIREMENTS
 
 ### Must Do
