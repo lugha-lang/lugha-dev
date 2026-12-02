@@ -61,7 +61,7 @@ describe("parseExplanations", () => {
     expect(parseExplanations("%%% E0501\n# E0501: T\n\nx\n", code).ok).toBe(false);
     expect(parseExplanations(v + "%%% E0501\nno title\n", code).ok).toBe(false);
     expect(parseExplanations(v + "%%% E0501\n# E0502: Wrong\n\nx\n", code).ok).toBe(false);
-    expect(parseExplanations(v + "%%% E0501\n# E0501: T\n\n## Sub\n", code).ok).toBe(false);
+    expect(parseExplanations(v + "%%% E0501\n# E0501: T\n\n### Sub\n", code).ok).toBe(false);
   });
 
   it("reads every explanation lughac gives, when they've been generated", () => {

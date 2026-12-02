@@ -212,7 +212,7 @@ function loadStep(r: Reader, dir: string, id: string, slug: string, highlight: H
     const svg = r.maybe(`${dir}/${file}`);
     return svg === null ? err(`the diagram file ${file} is missing`) : checkDiagram(svg);
   };
-  const rendered = renderMarkdown(body, highlight, { lists: false }, readDiagram);
+  const rendered = renderMarkdown(body, highlight, { explanation: false }, readDiagram);
   if (!rendered.ok) {
     r.problems.push(`${where}: ${rendered.error}`);
     return null;

@@ -102,9 +102,12 @@ function asQuiz(toml: string): Result<Quiz, string> {
   return ok({ options, answer, feedback });
 }
 
-/** Lets a text hold more: lists, and ```text blocks (lughac's explanations use both). */
+/**
+ * Lets a text hold what only lughac's explanations use: lists, ```text and ```sh blocks (shown as
+ * plain text), and `## ` subheadings.
+ */
 export interface Allow {
-  lists: boolean;
+  explanation: boolean;
 }
 
 /** Reads a diagram file from the step's folder and gives back its checked SVG, or why it can't. */
@@ -141,7 +144,7 @@ function asDiagram(toml: string, read: ReadDiagram): Result<string, string> {
 export function renderMarkdown(
   body: string,
   highlight: Highlight,
-  allow: Allow = { lists: false },
+  allow: Allow = { explanation: false },
   readDiagram?: ReadDiagram,
 ): Result<Rendered, string> {
   const lines = body.split("\n");
@@ -170,7 +173,7 @@ export function renderMarkdown(
       const inside = lines.slice(i + 1, close);
       i = close;
       const info = fence[1].trim();
-      if (info === "text" && allow.lists) {
+      if ((info === "text" || info === "sh") && allow.explanation) {
         parts[parts.length - 1] += `<pre class="text"><code>${escapeHtml(inside.join("\n"))}</code></pre>\n`;
         continue;
       }
@@ -202,7 +205,15 @@ export function renderMarkdown(
       if (problem) return err(problem);
       continue;
     }
-    if (allow.lists && /^- /.test(line)) {
+    if (allow.explanation && /^## \S/.test(line)) {
+      const problem = flush();
+      if (problem) return err(problem);
+      const r = inline(line.slice(3).trim());
+      if (!r.ok) return r;
+      parts[parts.length - 1] += `<h3>${r.value}</h3>\n`;
+      continue;
+    }
+    if (allow.explanation && /^- /.test(line)) {
       const problem = flush();
       if (problem) return err(problem);
       const items: string[] = [];

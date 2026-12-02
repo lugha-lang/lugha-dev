@@ -150,6 +150,13 @@
   .explain :global(p) {
     margin: 0;
   }
+  /* A subheading inside lughac's explanation: the panel's size, a step brighter. */
+  .explain :global(h3) {
+    margin: 6px 0 0;
+    font: inherit;
+    font-weight: 600;
+    color: var(--sand);
+  }
   .explain :global(pre.shiki) {
     border-radius: 8px;
     margin: 8px 0;

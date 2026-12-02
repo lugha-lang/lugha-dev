@@ -41,7 +41,7 @@ export function parseExplanations(text: string, highlight: Highlight): Result<Ex
       problems.push(`${code}: doesn't start with "# ${code}: title"`);
       continue;
     }
-    const r = renderMarkdown(body.join("\n"), highlight, { lists: true });
+    const r = renderMarkdown(body.join("\n"), highlight, { explanation: true });
     if (!r.ok) {
       problems.push(`${code}: ${r.error}`);
       continue;

@@ -68,7 +68,7 @@ describe("renderMarkdown", () => {
     const good = 'file = "diagram.svg"\nalt = "a and b share one box"';
 
     it("becomes a figure where its block is, labelled with its alt text", () => {
-      const r = renderMarkdown("Look:\n\n" + block(good) + "\nDone.\n", code, { lists: false }, drawn);
+      const r = renderMarkdown("Look:\n\n" + block(good) + "\nDone.\n", code, { explanation: false }, drawn);
       expect(r.ok && r.value.html).toBe(
         '<p>Look:</p>\n<figure class="diagram"><svg role="img" aria-label="a and b share one box" xmlns="http://www.w3.org/2000/svg"><rect class="d-box"/></svg></figure>\n<p>Done.</p>\n',
       );
@@ -76,7 +76,7 @@ describe("renderMarkdown", () => {
 
     it("lands after a quiz when it comes after one", () => {
       const md = '```quiz\noptions = ["a", "b"]\nanswer = 1\nfeedback = ["no", "yes"]\n```\n\n' + block(good);
-      const r = renderMarkdown(md, code, { lists: false }, drawn);
+      const r = renderMarkdown(md, code, { explanation: false }, drawn);
       expect(r.ok && r.value.after).toContain('<figure class="diagram">');
     });
 
@@ -89,11 +89,11 @@ describe("renderMarkdown", () => {
       ["a missing file", 'file = "other.svg"\nalt = "x"', "the diagram file other.svg is missing"],
     ];
     for (const [what, toml, problem] of refused) {
-      it(`refuses ${what}`, () => expect(renderMarkdown(block(toml), code, { lists: false }, drawn)).toEqual(err(problem)));
+      it(`refuses ${what}`, () => expect(renderMarkdown(block(toml), code, { explanation: false }, drawn)).toEqual(err(problem)));
     }
 
     it("refuses a second diagram", () => {
-      expect(renderMarkdown(block(good) + "\n" + block(good), code, { lists: false }, drawn)).toEqual(err("has more than one diagram"));
+      expect(renderMarkdown(block(good) + "\n" + block(good), code, { explanation: false }, drawn)).toEqual(err("has more than one diagram"));
     });
 
     it("is refused where diagrams can't go", () => {
@@ -106,5 +106,32 @@ describe("renderMarkdown", () => {
       const r = renderMarkdown(md, code);
       expect(r.ok, md).toBe(false);
     }
+  });
+
+  describe("in lughac's explanations", () => {
+    const explanation = { explanation: true };
+
+    it("shows a ```sh block as plain text, escaped", () => {
+      expect(renderMarkdown("```sh\nA=1 \\\n  lughac build <x>\n```\n", code, explanation)).toEqual(
+        ok({ html: '<pre class="text"><code>A=1 \\\n  lughac build &lt;x&gt;</code></pre>\n', quiz: null, after: "" }),
+      );
+    });
+
+    it("makes a ## line a subheading, with its inline markdown", () => {
+      expect(renderMarkdown("Before.\n\n## A `const`'s name\n\nAfter.\n", code, explanation)).toEqual(
+        ok({ html: "<p>Before.</p>\n<h3>A <code>const</code>'s name</h3>\n<p>After.</p>\n", quiz: null, after: "" }),
+      );
+    });
+
+    it("still refuses other headings", () => {
+      for (const md of ["# Title\n", "### Deeper\n", "##\n"]) {
+        expect(renderMarkdown(md, code, explanation).ok, md).toBe(false);
+      }
+    });
+
+    it("are the only place a ```sh block or a ## line is allowed", () => {
+      expect(renderMarkdown("```sh\nx\n```\n", code)).toEqual(err("a code block is `sh`: only lugha and quiz are allowed"));
+      expect(renderMarkdown("## Sub\n", code)).toEqual(err("line 1 is markdown step text can't hold: ## Sub"));
+    });
   });
 });
