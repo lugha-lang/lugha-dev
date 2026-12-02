@@ -1,16 +1,15 @@
 #!/bin/sh
 # Moves the whole site to a published lughac release: the lughac visitors' code
-# is compiled with, the one the API is built with (each with its archive's
-# SHA256, which the image build checks), the sandbox image's name wherever it's
-# written, and the Download page (services/ui-web/scripts/release.sh). Needs
+# is compiled with and the one the API is built with (each with its archive's
+# SHA256, which the image build checks), in the Dockerfile's ARGs and compose's
+# defaults, and the Download page (services/ui-web/scripts/release.sh). Needs
 # `gh`, signed in. The release must be published: the images download it
 # without signing in, which a draft refuses.
 #
 #   services/api/scripts/pin-lughac v0.18.25
 #
-# Then rebuild the images (docker compose --profile sandbox build), regenerate
-# lughac's explanations (services/ui-web/scripts/explanations.sh), and run the
-# content checks against the new sandbox (services/api/scripts/content).
+# Then commit it on a branch and push: CI builds the images with the new
+# lughac and runs every lesson and example through it (.github/workflows/ci.yml).
 set -eu
 tag="${1:?usage: services/api/scripts/pin-lughac vX.Y.Z}"
 case "$tag" in
@@ -31,13 +30,10 @@ case "$sum" in
   *) echo "pin-lughac: SHA256SUMS of $tag names no $archive" >&2; exit 1 ;;
 esac
 
-for f in services/api/Dockerfile docker-compose.yml .github/workflows/deploy.yml deploy/prod.env \
-  services/ui-web/scripts/explanations.sh services/api/src/main.la services/api/test/content.la \
-  services/api/test/hostile.la; do
+for f in services/api/Dockerfile docker-compose.yml; do
   sed -i -E \
     -e "s/(LUGHAC_REF(=|:-|: ))v[0-9]+\.[0-9]+\.[0-9]+/\1$tag/g" \
     -e "s/(LUGHAC_SHA256(=|:-|: ))[0-9a-f]{64}/\1$sum/g" \
-    -e "s/lugha-sandbox:v[0-9]+\.[0-9]+\.[0-9]+/lugha-sandbox:$tag/g" \
     "$f"
 done
 services/ui-web/scripts/release.sh "$tag"

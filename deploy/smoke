@@ -1,0 +1,55 @@
+#!/usr/bin/env -S python3 -I
+# Runs the home page's program through the site's /api/run, as a visitor's
+# Run does, and checks it printed content/home/expected.txt: proof the
+# sandbox compiles and runs code, which /api/version alone isn't. CI runs it
+# against the stack it starts, and deploy/update.sh after each deploy.
+#
+#   deploy/smoke                          # http://127.0.0.1:8080
+#   deploy/smoke http://127.0.0.1:8080
+#
+# Prints one line, and exits 1 when the site didn't answer or printed
+# something else.
+
+import json
+import pathlib
+import sys
+import urllib.request
+
+# The lugha.toml the API and the content checks give a project without one.
+TOML = '[package]\nname = "playground"\nversion = "0.1.0"\nsource = "src"\n'
+
+
+def fail(why):
+    print(f"smoke: {why}", file=sys.stderr)
+    sys.exit(1)
+
+
+site = sys.argv[1] if len(sys.argv) > 1 else "http://127.0.0.1:8080"
+home = pathlib.Path(__file__).resolve().parent.parent / "content" / "home"
+source = (home / "src" / "main.la").read_text()
+expected = (home / "expected.txt").read_text()
+
+body = json.dumps({
+    "files": [
+        {"path": "lugha.toml", "text": TOML},
+        {"path": "src/main.la", "text": source},
+    ],
+}).encode()
+request = urllib.request.Request(
+    f"{site}/api/run", data=body, headers={"Content-Type": "application/json"}
+)
+try:
+    with urllib.request.urlopen(request, timeout=90) as response:
+        result = json.load(response)
+except Exception as e:
+    fail(f"/api/run didn't answer ({e})")
+
+compile_ = result.get("compile") or {}
+program = result.get("program") or {}
+if not compile_.get("ok"):
+    fail("the home page's program didn't compile")
+if program.get("exit_code") != 0:
+    fail(f"the home page's program exited {program.get('exit_code')}")
+if program.get("stdout") != expected:
+    fail(f"the home page's program printed {program.get('stdout')!r}, not {expected!r}")
+print("smoke: the home page's program ran and printed what it should")

@@ -1,12 +1,30 @@
-# CI: on every push to a branch but main, whether gVisor's runsc runs on
-# GitHub's Ubuntu runner. The full checks are added once it does.
+# CI: on every push to a branch, everything that says the site works, run
+# against the images the push built, so what main deploys is what was
+# checked. A branch merges into main with --ff-only once its run is green,
+# which makes main's commit the one checked here; a push to main builds
+# nothing (deploy.yml deploys that commit's images).
+#
+# 1. check: the site's unit tests and types, and the API's own tests.
+# 2. images: the sandbox, the API and the site, tagged with the commit and
+#    pushed to GHCR. The site's build checks the content; lughac is the
+#    release services/api/Dockerfile pins.
+# 3. verify, three jobs at once, each on a runner with gVisor like the
+#    droplet: every lesson step and example through the sandbox; the hostile
+#    suite; and the whole stack started from the images, with the smoke test
+#    and the browser tests against it.
+#
+# Nightly, verify runs again against main's images, for what changes under
+# them (the runner, Ubuntu's packages, gVisor). It never deploys.
 name: CI
 
 on:
   push:
     branches: ["**", "!main"]
   workflow_dispatch:
+  schedule:
+    - cron: "0 3 * * *"
 
+# A newer push to a branch replaces its run still going.
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
@@ -14,21 +32,145 @@ concurrency:
 permissions:
   contents: read
 
+env:
+  REGISTRY: ghcr.io/lugha-lang/
+
 jobs:
-  gvisor:
+  check:
     runs-on: ubuntu-24.04
     steps:
-      - name: Install runsc and register it with Docker
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22.22.1
+          cache: npm
+          cache-dependency-path: services/ui-web/package-lock.json
+      - name: The site's unit tests and types
+        working-directory: services/ui-web
         run: |
-          curl -fsSL https://gvisor.dev/archive.key | sudo gpg --batch --yes --dearmor -o /usr/share/keyrings/gvisor-archive-keyring.gpg
-          echo "deb [arch=$(dpkg --print-architecture) signed-by=/usr/share/keyrings/gvisor-archive-keyring.gpg] https://storage.googleapis.com/gvisor/releases release main" \
-            | sudo tee /etc/apt/sources.list.d/gvisor.list >/dev/null
-          sudo apt-get update -q
-          sudo apt-get install -yq runsc
-          sudo runsc install
-          sudo systemctl restart docker
-          runsc --version
-          docker info --format '{{json .Runtimes}}' | grep -q runsc
+          npm ci --no-audit --no-fund
+          npm test
+          npm run check
+      - name: The API's tests
+        run: |
+          ref=$(sed -n 's/^ARG API_LUGHAC_REF=//p' services/api/Dockerfile)
+          sum=$(sed -n 's/^ARG API_LUGHAC_SHA256=//p' services/api/Dockerfile)
+          sudo sh services/api/scripts/fetch-lughac "$ref" "$sum"
+          cd services/api && lughac test src test
 
-      - name: A container on runsc
-        run: docker run --rm --runtime=runsc hello-world
+  images:
+    needs: check
+    # Nightly, main's images already exist: verify checks them again.
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3.12.0
+      - uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3.7.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: sandbox
+        uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6.19.2
+        with:
+          context: services/api
+          target: sandbox
+          tags: ${{ env.REGISTRY }}lugha-sandbox:${{ github.sha }}
+          push: true
+          labels: org.opencontainers.image.source=https://github.com/${{ github.repository }}
+          cache-from: type=registry,ref=${{ env.REGISTRY }}lugha-cache:sandbox
+          cache-to: type=registry,ref=${{ env.REGISTRY }}lugha-cache:sandbox,mode=max
+
+      # Shares the lughac stages with the sandbox, so each is downloaded once.
+      - name: api
+        uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6.19.2
+        with:
+          context: services/api
+          target: api
+          tags: ${{ env.REGISTRY }}lugha-api:${{ github.sha }}
+          push: true
+          labels: org.opencontainers.image.source=https://github.com/${{ github.repository }}
+          cache-from: |
+            type=registry,ref=${{ env.REGISTRY }}lugha-cache:sandbox
+            type=registry,ref=${{ env.REGISTRY }}lugha-cache:api
+          cache-to: type=registry,ref=${{ env.REGISTRY }}lugha-cache:api,mode=max
+
+      # The site's build reads lughac's explanations from the sandbox image
+      # (services/ui-web/Dockerfile), and checks every lesson and example.
+      - name: site
+        uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6.19.2
+        with:
+          context: .
+          file: services/ui-web/Dockerfile
+          build-contexts: sandbox=docker-image://${{ env.REGISTRY }}lugha-sandbox:${{ github.sha }}
+          tags: ${{ env.REGISTRY }}lugha-web:${{ github.sha }}
+          push: true
+          labels: org.opencontainers.image.source=https://github.com/${{ github.repository }}
+          cache-from: type=registry,ref=${{ env.REGISTRY }}lugha-cache:web
+          cache-to: type=registry,ref=${{ env.REGISTRY }}lugha-cache:web,mode=max
+
+  verify:
+    needs: images
+    if: ${{ !cancelled() && (needs.images.result == 'success' || github.event_name == 'schedule') }}
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      packages: read
+    strategy:
+      fail-fast: false
+      matrix:
+        check: [content, hostile, site]
+    env:
+      IMAGE_TAG: ${{ github.sha }}
+      SANDBOX_IMAGE: ghcr.io/lugha-lang/lugha-sandbox:${{ github.sha }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: ./.github/actions/sandbox-host
+      - uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3.7.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - run: docker pull --quiet "$SANDBOX_IMAGE"
+
+      - name: Every lesson step and example through the sandbox
+        if: matrix.check == 'content'
+        run: services/api/scripts/content
+
+      - name: The hostile suite
+        if: matrix.check == 'hostile'
+        run: services/api/scripts/hostile
+
+      - name: The stack, from this commit's images
+        if: matrix.check == 'site'
+        run: |
+          export DOCKER_GID=$(stat -c %g /var/run/docker.sock)
+          docker compose pull --quiet caddy api cleanup
+          docker compose up -d --no-build
+          for i in $(seq 60); do
+            curl -fsS http://127.0.0.1:8080/api/version && break
+            sleep 2
+          done
+          echo
+          deploy/smoke
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        if: matrix.check == 'site'
+        with:
+          node-version: 22.22.1
+          cache: npm
+          cache-dependency-path: services/ui-web/package-lock.json
+      - name: The browser tests
+        if: matrix.check == 'site'
+        working-directory: services/ui-web
+        run: |
+          npm ci --no-audit --no-fund
+          npx playwright install --with-deps chromium
+          npm run e2e
+      - name: The API's log
+        if: failure() && matrix.check == 'site'
+        run: docker compose logs api caddy

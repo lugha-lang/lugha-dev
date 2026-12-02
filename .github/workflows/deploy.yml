@@ -1,12 +1,13 @@
-# Checks, builds and deploys the site on every push to main.
+# Deploys main: on every push to it, the pushed commit's images, which CI
+# built and checked on the commit's branch (ci.yml). Nothing is built here.
+# A commit without a green CI run is refused: merge with --ff-only, so the
+# commit main gets is the one its branch checked.
 #
-# 1. check: the site's unit tests and types (the content checks and the
-#    hostile suite need gVisor and run before merging, on a developer's machine).
-# 2. images: the sandbox, the API and the site, pushed to GHCR. Each lughac
-#    (LUGHAC_REF for visitors' code, API_LUGHAC_REF for the API and its runner)
-#    is downloaded from its release and checked against its SHA256.
-# 3. deploy: runs deploy/update.sh on the droplet over SSH, with a key that can
-#    run nothing else.
+# 1. CI's run for this commit succeeded (waiting while one is still going),
+#    and its three images are in GHCR.
+# 2. deploy/update.sh on the droplet over SSH, with a key that can run
+#    nothing else. It pulls the images, checks the site with a real run, and
+#    goes back to the last good commit if that fails.
 #
 # Repository secrets: DEPLOY_HOST (the droplet's address), DEPLOY_SSH_KEY (the
 # private key) and DEPLOY_KNOWN_HOSTS (the droplet's host key line).
@@ -26,99 +27,44 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  LUGHAC_REF: v0.18.25
-  LUGHAC_SHA256: a95e16ab4c4986b734129f07587590bcd42a8251f2144a147b6dbc462686a4cc
-  API_LUGHAC_REF: v0.18.25
-  API_LUGHAC_SHA256: a95e16ab4c4986b734129f07587590bcd42a8251f2144a147b6dbc462686a4cc
   REGISTRY: ghcr.io/lugha-lang/
 
 jobs:
-  check:
-    runs-on: ubuntu-24.04
-    defaults:
-      run:
-        working-directory: services/ui-web
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22.22.1
-          cache: npm
-          cache-dependency-path: services/ui-web/package-lock.json
-      - run: npm ci --no-audit --no-fund
-      - run: npm test
-      - run: npm run check
-
-  images:
-    needs: check
+  checked:
     runs-on: ubuntu-24.04
     permissions:
-      contents: read
-      packages: write
+      actions: read
+      packages: read
     steps:
-      - uses: actions/checkout@v4
-      - uses: docker/setup-buildx-action@v3
-      - uses: docker/login-action@v3
+      - name: CI's run for this commit succeeded
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          runs() { gh run list -R "$GITHUB_REPOSITORY" --workflow ci.yml --commit "$GITHUB_SHA" --json status,conclusion "$@"; }
+          for i in $(seq 90); do
+            [ "$(runs --jq '[.[] | select(.status != "completed")] | length')" = 0 ] && break
+            echo "CI is still checking $GITHUB_SHA"
+            sleep 30
+          done
+          if [ "$(runs --jq '[.[] | select(.conclusion == "success")] | length')" = 0 ]; then
+            echo "::error::$GITHUB_SHA has no green CI run: push its branch, wait for green, and merge with --ff-only"
+            exit 1
+          fi
+
+      - uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3.7.0
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
-
-      - name: sandbox
-        uses: docker/build-push-action@v6
-        with:
-          context: services/api
-          target: sandbox
-          build-args: |
-            LUGHAC_REF=${{ env.LUGHAC_REF }}
-            LUGHAC_SHA256=${{ env.LUGHAC_SHA256 }}
-            API_LUGHAC_REF=${{ env.API_LUGHAC_REF }}
-            API_LUGHAC_SHA256=${{ env.API_LUGHAC_SHA256 }}
-          tags: ${{ env.REGISTRY }}lugha-sandbox:${{ env.LUGHAC_REF }}
-          push: true
-          labels: org.opencontainers.image.source=https://github.com/${{ github.repository }}
-          cache-from: type=registry,ref=${{ env.REGISTRY }}lugha-cache:sandbox
-          cache-to: type=registry,ref=${{ env.REGISTRY }}lugha-cache:sandbox,mode=max
-
-      # Shares the lughac stages with the sandbox, so each is downloaded once.
-      - name: api
-        uses: docker/build-push-action@v6
-        with:
-          context: services/api
-          target: api
-          build-args: |
-            LUGHAC_REF=${{ env.LUGHAC_REF }}
-            LUGHAC_SHA256=${{ env.LUGHAC_SHA256 }}
-            API_LUGHAC_REF=${{ env.API_LUGHAC_REF }}
-            API_LUGHAC_SHA256=${{ env.API_LUGHAC_SHA256 }}
-          tags: |
-            ${{ env.REGISTRY }}lugha-api:${{ github.sha }}
-            ${{ env.REGISTRY }}lugha-api:main
-          push: true
-          labels: org.opencontainers.image.source=https://github.com/${{ github.repository }}
-          cache-from: |
-            type=registry,ref=${{ env.REGISTRY }}lugha-cache:sandbox
-            type=registry,ref=${{ env.REGISTRY }}lugha-cache:api
-          cache-to: type=registry,ref=${{ env.REGISTRY }}lugha-cache:api,mode=max
-
-      # The site's build reads lughac's explanations from the sandbox image
-      # (services/ui-web/Dockerfile), and checks every lesson and example.
-      - name: site
-        uses: docker/build-push-action@v6
-        with:
-          context: .
-          file: services/ui-web/Dockerfile
-          build-contexts: sandbox=docker-image://${{ env.REGISTRY }}lugha-sandbox:${{ env.LUGHAC_REF }}
-          tags: |
-            ${{ env.REGISTRY }}lugha-web:${{ github.sha }}
-            ${{ env.REGISTRY }}lugha-web:main
-          push: true
-          labels: org.opencontainers.image.source=https://github.com/${{ github.repository }}
-          cache-from: type=registry,ref=${{ env.REGISTRY }}lugha-cache:web
-          cache-to: type=registry,ref=${{ env.REGISTRY }}lugha-cache:web,mode=max
+      - name: Its images are in GHCR
+        run: |
+          for image in lugha-sandbox lugha-api lugha-web; do
+            docker manifest inspect "$REGISTRY$image:$GITHUB_SHA" >/dev/null \
+              || { echo "::error::$image:$GITHUB_SHA isn't in GHCR"; exit 1; }
+          done
 
   deploy:
-    needs: images
+    needs: checked
     runs-on: ubuntu-24.04
     steps:
       - name: deploy/update.sh on the droplet

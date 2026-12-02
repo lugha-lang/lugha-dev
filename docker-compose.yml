@@ -8,9 +8,11 @@
 #   docker compose build                      # the sandbox, the API and the site (lughac is built once)
 #   docker compose up -d                      # caddy, api, cleanup (local: http://127.0.0.1:8080)
 #
-# On the droplet nothing is built: GitHub Actions builds the images on every
-# push to main, pushes them to GHCR and runs deploy/update.sh there, which
-# pulls them (.github/workflows/deploy.yml).
+# On the droplet nothing is built. GitHub Actions builds the images for every
+# pushed branch, tagged with the commit, and checks them (.github/workflows/ci.yml);
+# a push to main deploys that commit's images with deploy/update.sh
+# (.github/workflows/deploy.yml). To try a pushed commit here without building:
+#   REGISTRY=ghcr.io/lugha-lang/ IMAGE_TAG=<sha> docker compose up -d
 #
 # Needs on the host: Docker with gVisor's runsc registered as a runtime, and in
 # .env (or the environment):
@@ -22,8 +24,9 @@
 #   LUGHAC_SHA256, API_LUGHAC_SHA256
 #                            each release's Linux x86-64 archive's SHA256 (default below);
 #                            services/api/scripts/pin-lughac sets all four
-#   REGISTRY, IMAGE_TAG      where the images live and which build (deploy/prod.env
-#                            on the droplet; unset here, so the images are local)
+#   REGISTRY, IMAGE_TAG      where the images live and which commit's, the sandbox's
+#                            included (deploy/prod.env and update.sh on the droplet;
+#                            unset here, so the images are local, tagged "local")
 
 name: lugha
 
@@ -80,7 +83,7 @@ services:
     expose:
       - "8080"
     environment:
-      SANDBOX_IMAGE: ${REGISTRY:-}lugha-sandbox:${LUGHAC_REF:-v0.18.25}
+      SANDBOX_IMAGE: ${REGISTRY:-}lugha-sandbox:${IMAGE_TAG:-local}
       PORT: "8080"
     # The socket lets the API start sandbox containers. It is root-equivalent
     # on the host, so the API stays small and strict: it uses Docker only to
@@ -123,7 +126,7 @@ services:
         LUGHAC_SHA256: ${LUGHAC_SHA256:-a95e16ab4c4986b734129f07587590bcd42a8251f2144a147b6dbc462686a4cc}
         API_LUGHAC_REF: ${API_LUGHAC_REF:-v0.18.25}
         API_LUGHAC_SHA256: ${API_LUGHAC_SHA256:-a95e16ab4c4986b734129f07587590bcd42a8251f2144a147b6dbc462686a4cc}
-    image: ${REGISTRY:-}lugha-sandbox:${LUGHAC_REF:-v0.18.25}
+    image: ${REGISTRY:-}lugha-sandbox:${IMAGE_TAG:-local}
     scale: 0
 
 volumes:

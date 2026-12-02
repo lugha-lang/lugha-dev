@@ -8,8 +8,8 @@
 # the hostile suite does.
 #
 # Needs Docker with runsc and the sandbox image ($SANDBOX_IMAGE, by default the
-# pinned sandbox image). CONTENT_DIR names the content (default ../../content).
-# Exits 1 if any test fails.
+# one docker compose builds, lugha-sandbox:local). CONTENT_DIR names the
+# content (default ../../content). Exits 1 if any test fails.
 
 set -eu
 cd "$(dirname "$0")/.."

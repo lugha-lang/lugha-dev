@@ -8,9 +8,9 @@
 #
 # Two lughacs, each downloaded once from its GitHub release (the Linux x86-64
 # archive) and checked against a SHA256 pinned here, so a changed file fails
-# the build: LUGHAC_REF is the one visitors' code meets, and the sandbox image's
-# tag follows it; API_LUGHAC_REF is the one the API and the runner are written
-# for and built with. services/api/scripts/pin-lughac moves both to a release.
+# the build: LUGHAC_REF is the one visitors' code meets; API_LUGHAC_REF is the one the API and the runner are written
+# for and built with. services/api/scripts/pin-lughac moves both to a release. These ARGs are the
+# pins: CI builds with them and reads them for the lughac it tests with.
 # docker compose builds them (docker compose --profile sandbox build).
 
 ARG UBUNTU=ubuntu:26.04

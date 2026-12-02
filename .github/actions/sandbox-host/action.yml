@@ -1,0 +1,30 @@
+# Makes a GitHub runner a host for the sandbox, as deploy/droplet.sh makes
+# the droplet one: gVisor's runsc registered with Docker, and the lughac the
+# API is built with (its release and SHA256 read from services/api/Dockerfile),
+# which runs the content checks and the hostile suite on the host.
+name: Sandbox host
+description: runsc registered with Docker, and the API's lughac
+
+runs:
+  using: composite
+  steps:
+    - name: runsc
+      shell: bash
+      run: |
+        curl -fsSL https://gvisor.dev/archive.key | sudo gpg --batch --yes --dearmor -o /usr/share/keyrings/gvisor-archive-keyring.gpg
+        echo "deb [arch=$(dpkg --print-architecture) signed-by=/usr/share/keyrings/gvisor-archive-keyring.gpg] https://storage.googleapis.com/gvisor/releases release main" \
+          | sudo tee /etc/apt/sources.list.d/gvisor.list >/dev/null
+        sudo apt-get update -q
+        sudo apt-get install -yq runsc
+        sudo runsc install
+        sudo systemctl restart docker
+        runsc --version
+        docker info --format '{{json .Runtimes}}' | grep -q runsc
+
+    - name: The API's lughac
+      shell: bash
+      run: |
+        ref=$(sed -n 's/^ARG API_LUGHAC_REF=//p' services/api/Dockerfile)
+        sum=$(sed -n 's/^ARG API_LUGHAC_SHA256=//p' services/api/Dockerfile)
+        sudo sh services/api/scripts/fetch-lughac "$ref" "$sum"
+        lughac --version

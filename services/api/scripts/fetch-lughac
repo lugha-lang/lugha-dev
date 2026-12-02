@@ -1,5 +1,5 @@
 #!/bin/sh
-# Installs a released lughac in an image: downloads the release's Linux x86-64
+# Installs a released lughac, in an image or on a CI runner: downloads the release's Linux x86-64
 # archive from GitHub, checks it against the SHA256 given, and puts lughac in
 # /usr/local/bin. A file that doesn't match fails the build.
 #   fetch-lughac v0.18.25 <sha256 of lughac-0.18.25-x86_64-unknown-linux-gnu.tar.gz>
